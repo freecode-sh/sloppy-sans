@@ -5,7 +5,7 @@ from train import Net, CH, TOP
 R, DICE = 16, 256                         # faces on a die, and how many rolls before the dice repeat
 WORDCH = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'\u2019"
 PER_CHAR, CAP, MAXW = 2, 40, 12           # words written per typed character, characters counted, longest copied word
-SHARED, AHEAD, HOP = 5, 4, 4              # generic lines per topic, lines the next one is drawn from, die faces that change line
+SHARED, AHEAD, HOP = 5, 2, 4              # generic lines per topic, lines the next one is drawn from, die faces that change line
 HINGE, SWING = {"is", "isn't", "a", "just", "doesn't"}, 2     # one shared word is enough to change line here, on fewer faces
 
 def load(p):
