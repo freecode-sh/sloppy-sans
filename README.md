@@ -5,7 +5,7 @@ the text shaper itself does the generating. There's no JavaScript. Changing the 
 
 **Try it:** [freecode.sh/sloppy-sans](https://freecode.sh/sloppy-sans)
 
-- `SloppySans.ttf` / `SloppySans.woff2`: the font (94 KB as woff2, model included).
+- `SloppySans.ttf` / `SloppySans.woff2`: the font (161 KB as woff2, model included).
 - `demo.html`: open it in a browser and type.
 - The slop is only drawn. The document still contains just what you typed.
 - It writes two slop words per typed character, for the first 40 characters of a line. The `MORE` axis (0-240) adds
@@ -19,15 +19,18 @@ p { font-family: "Sloppy Sans"; animation: more 90s linear forwards }
 
 ## How it works
 
-1. **Reader**: a letter-level RNN with 10 on/off memory neurons guesses the topic of each finished word.
-2. **Writer**: a word-level RNN with 11 on/off memory neurons picks the next word, seeded by a dice roll hashed from
-   your last finished word.
-3. On/off neurons mean finitely many memories, so each one (818 reader, 424 writer) becomes one substitution rule.
-   Rules run left to right and see what earlier rules wrote, which gives recurrence.
-4. `@` in the training text is a copy token: the font pastes in the last word you typed.
-5. GPOS chains the slop off your last letter and wraps lines, with zero width, so the caret stays put.
+1. **Reader**: a letter-level recurrent neural net with 11 on/off memory neurons guesses the topic of each finished word.
+   Eleven on/off neurons can only hold so many memories, so each one it uses (1,325) becomes one substitution rule.
+2. **Writer**: a Markov chain with 2,451 states picks the next word. Each state remembers the topic and its place in a
+   line, and becomes one rule too. The dice are seeded by a hash of your last finished word.
+3. Rules run left to right and see what earlier rules wrote, which is what lets a font remember anything.
+4. Lines sit in one shuffled circle per topic, and the next is drawn from the few ahead, so none comes straight back.
+   Where two lines share words, the dice sometimes hop between them: "Breakfast isn't a drink."
+5. `@` in the text is a copy token: the font pastes in the last word you typed.
+6. GPOS chains the slop off your last letter and wraps lines, with zero width, so the caret stays put.
 
-The training text is synthetic, written in `corpus.py`. Swap it for your own and rebuild.
+The 288 lines it draws from are synthetic, written by a large language model, and live in `corpus.py`. Swap in your own
+and rebuild.
 
 ## Rebuild
 
@@ -36,10 +39,9 @@ Needs Python and Inter's variable TTF, saved here as `Inter.ttf`.
 ```sh
 pip install -r requirements.txt
 curl -o Inter.ttf 'https://raw.githubusercontent.com/google/fonts/main/ofl/inter/Inter%5Bopsz,wght%5D.ttf'
-python train.py reader 10 50 reader.pt   # optional: the trained weights are in the repo
-python train.py writer 11 55 writer.pt
+python train.py 11 50 reader.pt          # optional: only needed if you change the topics or their keywords
 python build.py Inter.ttf SloppySans.ttf
-python check.py SloppySans.ttf             # the font's output must equal the plain-Python model's
+python check.py SloppySans.ttf           # the font's output must equal the plain-Python model's
 ```
 
 ## Limits

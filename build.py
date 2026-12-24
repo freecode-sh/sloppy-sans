@@ -1,8 +1,8 @@
-"""Compile the frozen nets into an OpenType font. No code runs: everything below becomes GSUB/GPOS rules.
+"""Compile the reader and writer into an OpenType font. No code runs: everything below becomes GSUB/GPOS rules.
 
 Typed characters stay ordinary glyphs. All the machinery (neuron states, dice, counters) is made of invisible
 zero-width marks, and the slop itself is visible marks chained off the last typed letter, so the caret never moves.
-Rules run left to right and see what earlier rules just wrote, which is what makes a recurrent net possible.
+Rules run left to right and see what earlier rules just wrote, which is what lets a font remember anything.
 """
 import sys, math, pathlib
 import uharfbuzz as hb
@@ -101,7 +101,7 @@ def table(inp, rows):
 E = {e: mark(f"e{e}") for e in m["E"]}; S = {s_: mark(f"s{s_}") for s_ in m["S"]}
 EC = {c: mark("ec_" + c) for c in M.CH}; K = [mark(f"seed{i}") for i in range(64)]; TP = [mark(f"topic{i}") for i in range(NONE)]
 for g in "end count more nlK nlT S0 rnd col0 start".split(): mark(g)
-RN = [mark(f"rnd{i}") for i in range(64)]; Q = [mark(f"dice{i}") for i in range(M.R)]
+RN = [mark(f"rnd{i}") for i in range(M.DICE)]; Q = [mark(f"dice{i}") for i in range(M.R)]
 LQ = [mark(f"lq{i}") for i in range(50)]; HQ = [mark(f"hq{i}") for i in range(2)]
 LL = {(x, c): mark(f"lo{x}_{c}") for c in (0, 1) for x in range(50)}; HH = [mark(f"hi{i}") for i in range(64)]
 COL = [mark(f"col{i}_") for i in range(MEASURE + 40)]; NL = [mark(f"nl{i}") for i in range(MEASURE + 40)]
@@ -158,14 +158,14 @@ add(6, [ctx(["count"], back=[T] * n, do=multi(reel(n * M.PER_CHAR), main=False))
 BONUSAT = len(feature); bonus = [multi({"more": ["rnd"] * n}, main=False) for n in range(1, BONUS + 1)]
 add(6, [table(["col0"], [([HH[h]], single({"col0": COL[min(len(COL) - 1, 2 * h + 1)]}, main=False)) for h in range(64)])], see=HH + ["col0"])
 # ---- 6. dice ------------------------------------------------------------------------------------------------------
-roll = [single({"rnd": RN[M.rnd(i)]}, main=False) for i in range(64)]
-add(6, [table(["rnd"], [([RN[i], K[i]], roll[i]) for i in range(64)]), ctx(["rnd"], do=roll[0])], see=RN + K + ["rnd"])
-single({RN[i]: Q[i >> 2] for i in range(64)})
-# ---- 7. writer net: state + die -> word + next state, for as long as there are dice --------------------------------
+roll = [single({"rnd": RN[M.rnd(i)]}, main=False) for i in range(M.DICE)]
+add(6, [table(["rnd"], [([RN[i]] + K[i:i + 1], roll[i]) for i in range(M.DICE)]), ctx(["rnd"], do=roll[0])], see=RN + K + ["rnd"])
+single({RN[i]: Q[i * M.R // M.DICE] for i in range(M.DICE)})
+# ---- 7. writer: state + die -> word + next state, for as long as there are dice --------------------------------
 add(6, [table(["S0"], [([TP[t]], single({"S0": S[m["s0"][t]]}, main=False)) for t in range(NONE)]), ctx(["S0"], do=single({"S0": S[m["s0"][NONE]]}, main=False))], see=TP + ["S0"])
 wstep = {s_: multi({Q[r]: [TOK[m["word"][s_][r]], S[m["nxt"][s_][r]]] for r in range(M.R)}, main=False) for s_ in S}
 add(6, [table(Q, [([S[s_]], wstep[s_]) for s_ in S])], see=Q + list(S.values()))
-# ---- 8. spell the words, pasting in the remembered one where the net asks for it ------------------------------------
+# ---- 8. spell the words, pasting in the remembered one where the writer asks for it ------------------------------------
 multi({TOK[i]: ([CQ[half(visible[WORD[i]])], WORD[i]] if i in WORD else [COPY[w[1:]]] + ([PUNCT[w[1:]]] if len(w) > 1 else [])) for i, w in enumerate(C.VOCAB)})
 copies = list(COPY.values()); paste = []
 for n in range(M.MAXW + 1):
@@ -235,7 +235,7 @@ fb = FontBuilder(1000, isTTF=True); fb.setupGlyphOrder(order)
 um = dict(typed); fb.setupCharacterMap(um); fb.setupGlyf(glyphs)
 gt = fb.font["glyf"]; fb.setupHorizontalMetrics({g: (adv.get(g, 0), getattr(gt[g], "xMin", 0) or 0) for g in order})
 fb.setupHorizontalHeader(ascent=969, descent=-242); fam = "Sloppy Sans"
-fb.setupNameTable(dict(copyright="Glyphs from Inter, Copyright 2020 The Inter Project Authors. SIL OFL 1.1.", familyName=fam, styleName="Regular", uniqueFontIdentifier="SloppySans-1", fullName=fam, psName="SloppySans-Regular", version="Version 1.000", licenseDescription="SIL Open Font License 1.1", licenseInfoURL="https://openfontlicense.org"))
+fb.setupNameTable(dict(copyright="Glyphs from Inter, Copyright 2020 The Inter Project Authors. SIL OFL 1.1.", familyName=fam, styleName="Regular", uniqueFontIdentifier="SloppySans-2", fullName=fam, psName="SloppySans-Regular", version="Version 2.000", licenseDescription="SIL Open Font License 1.1", licenseInfoURL="https://openfontlicense.org"))
 fb.setupOS2(sTypoAscender=969, sTypoDescender=-242, usWinAscent=969, usWinDescent=242, sxHeight=546, sCapHeight=727, fsType=0); fb.setupPost()
 fb.setupFvar([("MORE", 0, 0, BONUS, "More")], [])
 gd = newTable("GDEF"); g = gd.table = ot.GDEF(); g.Version = 0x00010002
@@ -246,6 +246,6 @@ fb.font["GPOS"] = layout("GPOS", gpos_lookups, [("mark", gpos_feature)])
 ms = g.MarkGlyphSetsDef = ot.MarkGlyphSetsDef(); ms.MarkSetTableFormat = 1; ms.Coverage = [cov(x) for x in sets]; ms.MarkSetCount = len(sets)
 fb.font["COLR"] = buildCOLR({g: [(g, 0)] for g in visible}, version=0)
 fb.font["CPAL"] = buildCPAL([[(.545, .545, .53, 1)], [(1, .16, .04, 1)]])
-fb.font["head"].fontRevision = 1.0
+fb.font["head"].fontRevision = 2.0
 fb.save(OUT); w = TTFont(OUT); w.flavor = "woff2"; w.save(str(pathlib.Path(OUT).with_suffix(".woff2")))
 print("glyphs", len(order), "lookups", len(gsub_lookups), "main", len(main_feature), "ttf", pathlib.Path(OUT).stat().st_size, "woff2", pathlib.Path(OUT).with_suffix(".woff2").stat().st_size)
