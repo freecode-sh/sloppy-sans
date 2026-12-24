@@ -1,19 +1,19 @@
-# Sans Stop
+# Sloppy Sans
 
 A font that keeps writing after you do. A tiny language model is compiled into OpenType substitution rules, so
 the text shaper itself does the generating. There's no JavaScript. Changing the font is the whole install.
 
-**Try it:** [freecode.sh/sans-stop](https://freecode.sh/sans-stop)
+**Try it:** [freecode.sh/sloppy-sans](https://freecode.sh/sloppy-sans)
 
-- `SansStop.ttf` / `SansStop.woff2`: the font (94 KB as woff2, model included).
+- `SloppySans.ttf` / `SloppySans.woff2`: the font (94 KB as woff2, model included).
 - `demo.html`: open it in a browser and type.
 - The slop is only drawn. The document still contains just what you typed.
 - It writes two slop words per typed character, for the first 40 characters of a line. The `MORE` axis (0-240) adds
   extra words, and animating it in CSS makes the font keep writing on its own:
 
 ```css
-@font-face { font-family: "Sans Stop"; src: url(SansStop.woff2) }
-p { font-family: "Sans Stop"; animation: more 90s linear forwards }
+@font-face { font-family: "Sloppy Sans"; src: url(SloppySans.woff2) }
+p { font-family: "Sloppy Sans"; animation: more 90s linear forwards }
 @keyframes more { from { font-variation-settings: "MORE" 0 } to { font-variation-settings: "MORE" 240 } }
 ```
 
@@ -38,8 +38,8 @@ pip install -r requirements.txt
 curl -o Inter.ttf 'https://raw.githubusercontent.com/google/fonts/main/ofl/inter/Inter%5Bopsz,wght%5D.ttf'
 python train.py reader 10 50 reader.pt   # optional: the trained weights are in the repo
 python train.py writer 11 55 writer.pt
-python build.py Inter.ttf SansStop.ttf
-python check.py SansStop.ttf             # the font's output must equal the plain-Python model's
+python build.py Inter.ttf SloppySans.ttf
+python check.py SloppySans.ttf             # the font's output must equal the plain-Python model's
 ```
 
 ## Limits

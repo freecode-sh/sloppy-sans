@@ -234,8 +234,8 @@ from fontTools.fontBuilder import FontBuilder
 fb = FontBuilder(1000, isTTF=True); fb.setupGlyphOrder(order)
 um = dict(typed); fb.setupCharacterMap(um); fb.setupGlyf(glyphs)
 gt = fb.font["glyf"]; fb.setupHorizontalMetrics({g: (adv.get(g, 0), getattr(gt[g], "xMin", 0) or 0) for g in order})
-fb.setupHorizontalHeader(ascent=969, descent=-242); fam = "Sans Stop"
-fb.setupNameTable(dict(copyright="Glyphs from Inter, Copyright 2020 The Inter Project Authors. SIL OFL 1.1.", familyName=fam, styleName="Regular", uniqueFontIdentifier="SansStop-1", fullName=fam, psName="SansStop-Regular", version="Version 1.000", licenseDescription="SIL Open Font License 1.1", licenseInfoURL="https://openfontlicense.org"))
+fb.setupHorizontalHeader(ascent=969, descent=-242); fam = "Sloppy Sans"
+fb.setupNameTable(dict(copyright="Glyphs from Inter, Copyright 2020 The Inter Project Authors. SIL OFL 1.1.", familyName=fam, styleName="Regular", uniqueFontIdentifier="SloppySans-1", fullName=fam, psName="SloppySans-Regular", version="Version 1.000", licenseDescription="SIL Open Font License 1.1", licenseInfoURL="https://openfontlicense.org"))
 fb.setupOS2(sTypoAscender=969, sTypoDescender=-242, usWinAscent=969, usWinDescent=242, sxHeight=546, sCapHeight=727, fsType=0); fb.setupPost()
 fb.setupFvar([("MORE", 0, 0, BONUS, "More")], [])
 gd = newTable("GDEF"); g = gd.table = ot.GDEF(); g.Version = 0x00010002
